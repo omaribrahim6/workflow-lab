@@ -1,0 +1,23 @@
+# Personal workspace state (created locally when you initialize your lab)
+CONTEXT.md
+STACK.md
+EXPERIMENTS.md
+skills-manifest.json
+
+# Downloaded media and temporary artifacts
+references/*/*.mp4
+references/*/*.mkv
+references/*/*.webm
+references/*/*.mov
+references/*/*.m4a
+references/*/*.mp3
+references/*/*.wav
+references/*/*.vtt
+references/*/*.srt
+references/*/*.info.json
+references/*/frames/
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+Thumbs.db

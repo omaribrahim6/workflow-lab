@@ -1,0 +1,17 @@
+{
+  "repos": {
+    "omaribrahim6/workflow-lab": "REPLACE_WITH_COMMIT_SHA"
+  },
+  "skills": [
+    {
+      "name": "ingest-video",
+      "repo": "omaribrahim6/workflow-lab",
+      "path": "skills/ingest-video"
+    },
+    {
+      "name": "audit-my-ai",
+      "repo": "omaribrahim6/workflow-lab",
+      "path": "skills/audit-my-ai"
+    }
+  ]
+}
