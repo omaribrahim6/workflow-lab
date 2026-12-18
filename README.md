@@ -1,105 +1,92 @@
-# AI Workflow Lab
+<h1 align="center">AI Workflow Lab</h1>
 
-Stop saving AI TikToks, Reels, and YouTube videos "for later" and never setting them up.
+<p align="center">
+  <strong>Turn a saved tech video into a workflow your coding agent can test.</strong><br>
+  Check the transcript and keyframes against your setup before you install anything.
+</p>
 
-Drop any video link into your coding agent. It pulls the video, keyframes, and transcript, filters out the hype, checks what actually fits your habits and token budget, tests it in a sandbox, and installs what earns its place.
+<p align="center">
+  <a href="#skills"><img alt="5 agent skills" src="https://img.shields.io/badge/agent_skills-5-f6b455?style=flat-square&amp;labelColor=252650"></a>
+  <a href="#quick-start"><img alt="Python 3.9+" src="https://img.shields.io/badge/Python-3.9%2B-5159ad?style=flat-square&amp;labelColor=252650"></a>
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-26775f?style=flat-square&amp;labelColor=252650"></a>
+</p>
 
-Works with **T3 Code**, **Claude Code**, **Codex**, **Gemini / Antigravity**, **Cursor**, **OpenCode**, and any agent that supports `SKILL.md` or `AGENTS.md`. Runs on **macOS, Linux, and Windows**.
+<p align="center">
+  <a href="https://omaribrahim.me/content/workflow-lab"><strong>Setup prompt</strong></a> &nbsp;·&nbsp;
+  <a href="#quick-start">Install</a> &nbsp;·&nbsp;
+  <a href="#skills">Skills</a> &nbsp;·&nbsp;
+  <a href="#example-experiment">Example</a>
+</p>
 
----
+<a href="#example-experiment"><img width="100%" src="docs/workflow.svg" alt="Study the clip, test the idea in a sandbox, and keep the skill if it works."></a>
 
-## Two Ways to Use It
+## Quick start
 
-### Option 1: Drop the skills straight into your existing setup (fastest)
+**Already have a coding agent?** [Copy the setup prompt](https://omaribrahim.me/content/workflow-lab) or use the Agent Skills CLI to add the five skills to your existing setup.
 
-If you use the Agent Skills CLI (`npx skills`), install all 5 skills into Claude Code, Codex, Cursor, Gemini, OpenCode, or T3 Code with one command:
-
-```bash
+```sh
 npx skills add omaribrahim6/workflow-lab
 ```
 
-Or clone and run the cross-platform Python installer (no Node required):
+**Want a workspace for your experiments?** With Git and Python 3.9+ installed, run the following. On Windows, use `python` in place of `python3`.
 
-```bash
-git clone https://github.com/omaribrahim6/workflow-lab.git
-cd workflow-lab
-python3 install.py --skills-only
-```
-
-On Windows PowerShell:
-
-```powershell
-git clone https://github.com/omaribrahim6/workflow-lab.git
-cd workflow-lab
-python install.py --skills-only
-```
-
-### Option 2: Use the full AI Workflow Lab workspace (recommended)
-
-Clone the repo, initialize your personal `CONTEXT.md`, `STACK.md`, and `EXPERIMENTS.md`, and open the folder in **T3 Code**, **Claude Code**, **Codex**, **Cursor**, or **Antigravity**:
-
-```bash
+```sh
 git clone https://github.com/omaribrahim6/workflow-lab.git
 cd workflow-lab
 python3 install.py
 python3 tools/doctor.py
 ```
 
-Then run your first two prompts inside the workspace:
+The [installer](install.py) adds skills to detected agent directories and creates three local files. Use `CONTEXT.md` for your habits, `STACK.md` for tools and budget, and `EXPERIMENTS.md` for what you tried and why you kept or dropped it.
 
-1. **Audit how you actually use AI** (local-only, never uploads anything):
-   > "Audit my AI usage and help me fill out CONTEXT.md and STACK.md for my budget and subscriptions."
-2. **Send it any TikTok, Instagram Reel, YouTube video, or GitHub repo:**
-   > "Ingest this video and see what fits my workflow: https://..."
+<details>
+<summary><strong>Choose where the skills go</strong></summary>
 
----
+Run one of these from the cloned repo. The installer skips skills with the same name that it didn't install unless you pass `--force`.
 
-## What's Included
+| Command | Result |
+| --- | --- |
+| `python3 install.py --skills-only` | Install for detected agents without creating workspace files. |
+| `python3 install.py --target claude,codex` | Set up the workspace and install only for Claude Code and Codex. |
+| `python3 install.py --local .` | Install only in this project's `.agents/skills` and `.claude/skills`. |
 
-### 5 Universal Agent Skills (`skills/`)
+Other targets include `gemini`, `cursor`, `opencode` and `agents`. You can also open the workspace in T3 Code or an agent that reads [AGENTS.md](AGENTS.md).
 
-| Skill | What it does |
-|---|---|
-| `ingest-video` | Downloads a TikTok, IG Reel, YouTube, or X video via `yt-dlp`, extracts captions/transcript + a timestamped keyframe contact sheet via `ffmpeg`, and runs a 5-step anti-hype audit against your stack and budget. |
-| `audit-my-ai` | Scans your local Claude Code, Claude.ai export, Codex, Gemini, Cursor, and T3 Code history locally (privacy-safe, secret-scrubbed) to measure your real habits and generate `CONTEXT.md` + `STACK.md`. |
-| `workflow-lab` | Runs the 5-step R&D loop: Extract mechanism -> Audit against your stack -> Propose small experiment -> Sandbox -> Promote or Kill. |
-| `verify` | Proof-driven verification skill: finds the cheapest real check in any repo (tests, typecheck, CLI output, render frames) and refuses "should work" hand-waves. |
-| `lane-brief` | Structured hand-off contract for parallel subagents or delegated tasks (file boundaries, acceptance test, blast-radius tier, model routing). |
+</details>
 
-### Workspace Tools (`tools/`)
-- `tools/doctor.py` checks `python3`, `git`, `ffmpeg`, `yt-dlp`, local whisper options, and detected agent harnesses.
-- `tools/ingest_video.py` pulls video metadata, captions/transcript, and a timestamped frame contact sheet into `references/<YYYY-MM-DD>-<slug>/`.
-- `tools/audit_usage.py` inspects local AI history directories or exported `conversations.json` files and writes a clean JSON/Markdown audit report.
-- `tools/sync_skills.py` pins third-party GitHub skills by commit SHA and syncs them cleanly across your chosen agent harnesses without overwriting custom skills.
+### Try a saved video
 
-### Optional Safety Hooks (`hooks/`)
-- `hooks/git_guard.py` blocks destructive git commands (`push --force`, `reset --hard`, `clean -f`, `branch -D`, `--no-verify`) in Claude Code.
-- `hooks/prompt_secret_guard.py` catches live-looking API keys, tokens, and private keys before they enter a prompt or transcript.
+For video links, install **yt-dlp** and **FFmpeg** (including ffprobe). The [doctor](tools/doctor.py) prints install hints. Platform captions work on their own. For clips without captions, add faster-whisper, OpenAI Whisper or WhisperX. Pillow adds timestamps to the frame sheet.
 
-See [hooks/README.md](hooks/README.md) to opt in.
+Open the folder in your agent, paste a Reel, TikTok, YouTube or X link, and ask:
 
----
+> Read the transcript and check the frames for commands the speaker skipped. What does this add to my current setup? Show me one way to test it and how to undo it. Wait for my approval before installing anything.
 
-## Requirements
+The [video tool](tools/ingest_video.py) saves the transcript, frame sheet, metadata and starter notes under [references/](references/). You can also start with a GitHub repo, blog post or an idea of your own.
 
-- **Required:** Python 3.9+ and `git` (zero third-party Python packages required for the installer, audit script, or skill syncer).
-- **For `ingest-video`:**
-  - `yt-dlp` (`pip install yt-dlp`, `brew install yt-dlp`, or `winget install yt-dlp.yt-dlp`)
-  - `ffmpeg` (`brew install ffmpeg`, `apt install ffmpeg`, or `winget install Gyan.FFmpeg`)
-  - Optional: `pillow` (stitches keyframes into a single contact sheet image) and `faster-whisper` / `openai-whisper` / `whisperx` (local audio transcription when a video has no subtitles).
+## Example experiment
 
-Run `python3 tools/doctor.py` to see what is ready and copy-paste install hints for anything missing.
+A video claims a pre-commit hook catches broken links. Your CI already checks links. Would a second check help?
 
----
+1. **Reproduce it.** Copy a small documentation page into [experiments/](experiments/) and break one relative link.
+2. **Measure it.** Try a commit with the broken link, then fix the link and try again. Record what the hook caught and how long both runs took.
+3. **Decide.** If the hook catches the mistake early and stays fast on clean commits, approve it for the project. Otherwise remove the trial and record why in `EXPERIMENTS.md`.
 
-## Privacy & Safety
+## Skills
 
-- Your personal `CONTEXT.md`, `STACK.md`, `EXPERIMENTS.md`, and downloaded video files are **gitignored by default**.
-- `audit_usage.py` runs 100% locally and never sends raw chat transcripts over the network.
-- Third-party skills synced by `sync_skills.py` are pinned to exact commit SHAs and never overwrite skills you wrote yourself.
+| Skill | When to use it |
+| --- | --- |
+| [`ingest-video`](skills/ingest-video/SKILL.md) | Find the command, diagram or repo that flashed by on screen. |
+| [`audit-my-ai`](skills/audit-my-ai/SKILL.md) | Use local history or a chat export to identify recurring tasks and fill in your context. |
+| [`workflow-lab`](skills/workflow-lab/SKILL.md) | Compare an idea with your stack, design a small trial and record the result. |
+| [`verify`](skills/verify/SKILL.md) | Pick a check that proves the change worked, such as a test, CLI result or rendered frame. |
+| [`lane-brief`](skills/lane-brief/SKILL.md) | Give parallel agents separate files, clear boundaries and a shared acceptance test. |
 
----
+## Local data and optional tools
 
-## License
+The [usage audit](tools/audit_usage.py) runs locally. Git ignores the three personal workspace files, downloaded video and individual frames. Review transcripts, contact sheets and notes before committing or sharing them with an agent.
 
-MIT
+- [Optional Claude Code hooks](hooks/README.md) flag likely secrets in prompts and block destructive Git commands.
+- [Skill sync](tools/sync_skills.py) installs third-party skills pinned to specific commits in a [manifest](templates/skills-manifest.example.json).
+
+<p align="center"><a href="LICENSE">MIT</a> · <a href="https://omaribrahim.me/content">More tools by Omar Ibrahim</a></p>

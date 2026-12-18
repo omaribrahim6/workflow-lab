@@ -1,0 +1,73 @@
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 432" width="1200" height="432" role="img" aria-labelledby="title">
+  <title id="title">From a saved video to a sandbox test to a skill you choose to keep</title>
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1.3" fill="#474984"/>
+    </pattern>
+    <path id="spark" d="M0 -19Q2 -2 17 0Q2 2 0 19Q-2 2 -17 0Q-2 -2 0 -19Z"/>
+    <g id="arrow" stroke="#ffbf58" fill="none" stroke-width="4" stroke-linecap="round">
+      <path d="M0 0Q55 -46 123 -11" stroke-dasharray="6 10"/>
+      <path d="M111 -33L129 -9L101 -3"/>
+    </g>
+    <g id="cross" stroke="#929bf4" stroke-width="2"><path d="M-9 0H9M0 -9V9"/></g>
+  </defs>
+  <rect width="1200" height="432" fill="#111239"/>
+  <rect width="1200" height="432" fill="url(#grid)"/>
+  <use xlink:href="#cross" x="36" y="36"/><use xlink:href="#cross" x="1164" y="36"/>
+  <use xlink:href="#cross" x="36" y="396"/><use xlink:href="#cross" x="1164" y="396"/>
+  <use xlink:href="#arrow" x="328" y="184"/><use xlink:href="#arrow" x="744" y="184"/>
+  <g stroke="#101237" stroke-width="5" stroke-linejoin="round">
+    <g transform="translate(224 187)">
+      <rect x="-74" y="-125" width="148" height="241" rx="14" fill="#565bcd" transform="rotate(14)"/>
+      <rect x="-89" y="-121" width="152" height="241" rx="14" fill="#abb3ff" transform="rotate(-15)"/>
+      <g transform="rotate(-5)">
+        <rect x="-84" y="-128" width="160" height="250" rx="14" fill="#ffbd55"/>
+        <rect x="-70" y="-113" width="132" height="169" rx="6" fill="#3438a2"/>
+        <path d="M-67 20L-21 -32L58 11V51H-67Z" fill="#777fee" stroke="none"/>
+        <path d="M-67 23L9 -11L58 -69V52H-67Z" fill="#a8afff" stroke="none"/>
+        <circle cx="-4" cy="-30" r="40" fill="#fff6dd"/>
+        <path d="M-14 -48L13 -30L-14 -12Z" fill="#111239"/>
+        <path d="M-65 79H57M-65 98H-24" stroke-linecap="round"/>
+        <circle cx="10" cy="79" r="8" fill="#fff6dd"/>
+      </g>
+    </g>
+    <g transform="translate(600 190)">
+      <circle r="133" fill="#242669" stroke="#5357aa" stroke-width="2" stroke-dasharray="6 9"/>
+      <ellipse cy="111" rx="110" ry="14" fill="#090a23" stroke="none"/>
+      <path d="M-36 -76V-28L-99 75Q-116 108 -78 108H78Q116 108 99 75L36 -28V-76Z" fill="#f9f3da"/>
+      <path d="M20 -72V-24L81 79Q88 92 71 92H-2" fill="none" stroke="#b6c0ff" stroke-width="8"/>
+      <rect x="-49" y="-97" width="98" height="23" rx="10" fill="#fff7de"/>
+      <path d="M-46 14Q-25 2 0 14T46 14L84 78Q92 93 72 93H-72Q-92 93 -84 78Z" fill="#ffbf55"/>
+      <path d="M-64 59Q-20 88 63 56L80 84H-80Z" fill="#f48c42" stroke="none"/>
+      <path d="M-13 35L-33 50L-13 65M13 35L33 50L13 65" stroke-width="8" stroke-linecap="round" fill="none"/>
+      <g fill="#ffbf55" stroke-width="4"><circle cx="-10" cy="-10" r="8"/><circle cx="8" cy="-42" r="11"/><circle cx="-26" cy="-125" r="11"/><circle cx="10" cy="-147" r="7"/></g>
+      <path d="M-32 -61H-17M-32 -45H-22M-32 -29H-17" stroke-width="4"/>
+    </g>
+    <g transform="translate(989 184) rotate(6)">
+      <path d="M-91 -121H31L91 -61V117H-91Z" fill="#929bf4" transform="translate(11 10)"/>
+      <path d="M-91 -121H31L91 -61V117H-91Z" fill="#fff5d9"/>
+      <path d="M31 -121V-61H91Z" fill="#ffbf58"/>
+      <path d="M-65 -85H-18M-65 -68H-36" stroke-width="7"/>
+      <text x="-66" y="-13" font-family="Consolas,monospace" font-size="30" font-weight="bold" stroke="none" fill="#101237">SKILL.md</text>
+      <path d="M-65 11H56M-65 29H17M-65 47H-6M-65 65H4" stroke-width="6" stroke="#7877b1"/>
+      <g transform="translate(76 86) rotate(-6)">
+        <circle r="50" fill="#ffbe53"/>
+        <circle r="40" fill="none" stroke-width="2" stroke-dasharray="3 4"/>
+        <path d="M-21 0L-7 15L22 -16" stroke-width="10" fill="none" stroke-linecap="round"/>
+      </g>
+    </g>
+  </g>
+  <g fill="#ffc45f">
+    <use xlink:href="#spark" x="327" y="76"/><use xlink:href="#spark" x="506" y="108"/>
+    <use xlink:href="#spark" x="704" y="193"/><use xlink:href="#spark" x="894" y="283"/>
+  </g>
+  <g fill="#a9b0ff">
+    <use xlink:href="#spark" transform="translate(95 237) scale(.7)"/><use xlink:href="#spark" transform="translate(676 69) scale(.7)"/>
+    <use xlink:href="#spark" transform="translate(1110 126) scale(.7)"/>
+  </g>
+  <g font-family="Arial, sans-serif" font-size="30" font-weight="bold" text-anchor="middle" fill="#fff5dc">
+    <text x="218" y="379">Study the clip</text>
+    <text x="600" y="379">Test the idea</text>
+    <text x="990" y="379">Keep what works</text>
+  </g>
+</svg>
