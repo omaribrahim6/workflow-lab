@@ -91,6 +91,32 @@ class DestructiveCommands(GuardCase):
         )
 
 
+    def test_attached_redirects_do_not_hide_the_flag(self):
+        self.assert_denied(
+            "git reset --hard>log.txt",
+            "git reset --hard>>log.txt 2>&1",
+            "git reset --hard<in.txt",
+            "git push --force&>log.txt",
+            "git clean -fdx>clean.log",
+            "git restore .>log.txt",
+            'git commit -m ">" --no-verify',
+            "2>err.txt git reset --hard",
+        )
+        self.assert_denied("git reset --hard>$null", "git reset --hard *>$null", tool="PowerShell")
+        self.assert_allowed("git log>--force", "git diff HEAD~2>out.patch", 'git commit -m "a -> b"')
+
+    def test_values_attached_to_short_options_are_not_flags(self):
+        self.assert_allowed(
+            'git commit -m"final"',
+            'git commit -am"notes"',
+            "git commit -uno -m x",
+            'git checkout -b"fix"',
+            'git switch -c"feature"',
+            'git push -o"draft" origin feature',
+        )
+        self.assert_denied('git commit -nm"my change"', "git commit -anm x", "git push -uf origin x")
+
+
 class MultiLine(GuardCase):
     def test_every_line_is_checked(self):
         self.assert_denied(
@@ -125,7 +151,34 @@ class Wrappers(GuardCase):
             'pwsh -NoProfile -Command "git reset --hard"',
             'cmd /c "git reset --hard"',
         )
+        self.assert_denied(
+            "env -i git reset --hard",
+            "env -u HOME git reset --hard",
+            "/usr/bin/env git reset --hard",
+            "sudo -E git reset --hard",
+            "sudo -u root git reset --hard",
+            "timeout 60 git push --force",
+            "timeout -k 5 60 git push --force",
+        )
+        self.assert_allowed("sudo -u root git status", "command -v git", "timeout 60 git push")
         self.assert_allowed('bash -c "git status"', 'pwsh -Command "git log"', "bash script.sh")
+
+
+    def test_groups_and_blocks(self):
+        self.assert_denied(
+            "(cd sub && git reset --hard)",
+            "{ git reset --hard; }",
+            "if git diff --quiet; then git reset --hard; fi",
+            "for d in a b; do git -C $d reset --hard; done",
+            "! git push --force",
+            "git push origin $(git branch --show-current) --force",
+        )
+        self.assert_denied(
+            "if ($?) { git reset --hard }",
+            "1..2 | ForEach-Object { git reset --hard }",
+            tool="PowerShell",
+        )
+        self.assert_allowed("(cd sub && git status)", "git show HEAD@{1}", "git log --format='(%h)' (x)")
 
 
 class ProtectedMain(GuardCase):
@@ -144,7 +197,7 @@ class ProtectedMain(GuardCase):
 
     def test_push_to_main_from_inside_the_repo(self):
         prot = self.root / "prot"
-        self.assert_denied("git push", "git push origin main", "git push origin 2>&1", "git push origin HEAD > log.txt", cwd=prot)
+        self.assert_denied("git push", "git push origin main", "git push origin 2>&1", "git push origin HEAD > log.txt", "git push origin @", cwd=prot)
         self.assert_allowed("git push origin feature", cwd=prot)
 
     def test_push_after_changing_directory(self):
@@ -153,6 +206,8 @@ class ProtectedMain(GuardCase):
             f"cd {prot} && git push origin main",
             f"cd {prot}\ngit push origin main",
             f"git -C {prot} push origin main",
+            f"git --git-dir {prot}/.git push origin main",
+            f"git --git-dir={prot}/.git push origin main",
             "cd prot && git push origin main",
             cwd=self.root,
         )

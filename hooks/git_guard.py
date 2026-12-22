@@ -22,7 +22,10 @@ POSIX_SHELLS = {"sh", "bash", "zsh"}
 
 HEREDOC = re.compile(r"(?<!<)<<-?[ \t]*(['\"]?)([A-Za-z_]\w*)\1([^\n]*)\n(?:.*?\n)??[ \t]*\2(?=[ \t]*(?:\n|\)|$))", re.S)
 HERE_STRING = re.compile(r"@(['\"])[ \t]*\n.*?\n\1@", re.S)
-REDIRECT = re.compile(r"^(?:\d*|&|\*)(?:>>?|<)(.*)$")
+REDIRECT = re.compile(r"<<<|<>|<&|>>|>&|>\||[<>]")
+KEYWORDS = {"if", "then", "elif", "else", "do", "while", "until", "time", "!"}
+WRAPPERS = {"sudo": "CDghpRrTtUu", "env": "Cu", "timeout": "ks", "exec": "a", "command": "", "nohup": ""}
+VALUE_FLAGS = {"commit": "CFSctmu", "checkout": "Bb", "switch": "Cc", "push": "o", "clean": "e", "branch": "u"}
 
 
 def segments(command, powershell=False):
@@ -31,20 +34,23 @@ def segments(command, powershell=False):
     text = HERE_STRING.sub("''", text) if powershell else HEREDOC.sub(r"\3", text)
     escape = "`" if powershell else "\\"
     out, words, word, quote = [], [], None, ""
-    i = 0
+    i = depth = 0
+    target = False
 
     def end_word():
-        nonlocal word
+        nonlocal word, target
         if word is not None:
-            words.append(word)
+            if not target:
+                words.append(word)
+            target = False
         word = None
 
     def end_command():
-        nonlocal words
+        nonlocal words, target
         end_word()
         if words:
-            out.append(drop_redirects(words))
-        words = []
+            out.append(words)
+        words, target = [], False
 
     while i < len(text):
         ch, nxt = text[i], text[i + 1 : i + 2]
@@ -67,28 +73,23 @@ def segments(command, powershell=False):
             continue
         elif ch in " \t":
             end_word()
-        elif ch == "&" and (nxt == ">" or (word or "").endswith((">", "<"))):
-            word = (word or "") + ch
-        elif ch in ";&|\n":
+        elif ch in "<>" or (ch == "&" and nxt == ">"):
+            if word is not None and (word.isdigit() or word == "*"):
+                word = None
+            end_word()
+            i = REDIRECT.search(text, i).end()
+            target = True
+            continue
+        elif ch in ";&|\n" or (ch == "{" and word is None and nxt.isspace()):
             end_command()
+        elif (ch == "(" and word is None) or (ch == ")" and depth):
+            end_command()
+            depth += 1 if ch == "(" else -1
         else:
             word = (word or "") + ch
         i += 1
     end_command()
     return out
-
-
-def drop_redirects(words):
-    kept, skip = [], False
-    for word in words:
-        redirect = REDIRECT.match(word)
-        if skip:
-            skip = False
-        elif redirect:
-            skip = not redirect.group(1)
-        else:
-            kept.append(word)
-    return kept
 
 
 def program(word):
@@ -97,12 +98,20 @@ def program(word):
 
 
 def command_words(tokens):
-    """Drop env assignments and simple prefixes in front of the program."""
+    """Drop env assignments, shell keywords and wrappers like sudo in front of the program."""
     i = 0
-    while i < len(tokens) and (
-        re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", tokens[i]) or tokens[i] in ("sudo", "command", "exec", "env")
-    ):
-        i += 1
+    while i < len(tokens):
+        name = program(tokens[i])
+        if name in WRAPPERS:
+            i += 1
+            while i < len(tokens) and tokens[i].startswith("-"):
+                i += 2 if tokens[i][1:] in tuple(WRAPPERS[name]) else 1
+            if name == "timeout":
+                i += 1
+        elif tokens[i] in KEYWORDS or re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", tokens[i]):
+            i += 1
+        else:
+            break
     return tokens[i:]
 
 
@@ -135,21 +144,28 @@ def git_call(tokens):
     while i < len(tokens) and tokens[i].startswith("-"):
         opt = tokens[i]
         if opt in ("-C", "-c", "--git-dir", "--work-tree", "--namespace") and i + 1 < len(tokens):
-            if opt == "-C":
+            if opt in ("-C", "--git-dir"):
                 repo = tokens[i + 1]
             i += 2
         else:
+            if opt.startswith("--git-dir="):
+                repo = opt.split("=", 1)[1]
             i += 1
     if i >= len(tokens):
         return None
     return repo, tokens[i], tokens[i + 1 :]
 
 
-def short_flags(args):
+def short_flags(sub, args):
+    """Letters of bundled short options, without the value attached to one (`-mfinal` is only m)."""
     letters = set()
     for a in args:
-        if re.match(r"^-[A-Za-z]+$", a):
-            letters |= set(a[1:])
+        if a.startswith("--") or not a.startswith("-"):
+            continue
+        for letter in a[1:]:
+            letters.add(letter)
+            if letter in VALUE_FLAGS.get(sub, ""):
+                break
     return letters
 
 
@@ -175,7 +191,7 @@ def protects_main(repo):
 
 
 def check(repo, sub, args):
-    flags = short_flags(args)
+    flags = short_flags(sub, args)
     longs = {a.split("=")[0] for a in args if a.startswith("--")}
     positional = [a for a in args if not a.startswith("-")]
 
@@ -193,7 +209,7 @@ def check(repo, sub, args):
         if protects_main(repo):
             dsts = [r.split(":")[-1].replace("refs/heads/", "") for r in refspecs]
             if (dsts and any(d in PROTECTED for d in dsts)) or (not dsts and current_branch(repo) in PROTECTED) or (
-                "HEAD" in dsts and current_branch(repo) in PROTECTED
+                {"HEAD", "@"} & set(dsts) and current_branch(repo) in PROTECTED
             ):
                 return "this repo protects main (guard.protectMain). Push a branch and open a PR."
     if sub == "reset" and "--hard" in longs:
