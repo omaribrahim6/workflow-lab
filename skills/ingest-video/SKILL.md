@@ -20,7 +20,7 @@ Useful flags:
 - `--interval <sec>` - seconds between keyframes (default: `3.0` for short-form <= 180s, `10.0` for long videos).
 - `--max-frames <n>` - max frames extracted into the contact sheet (default: `24`).
 - `--no-transcribe` - skip local Whisper transcription and use platform captions only.
-- `--keep-video` - keep the downloaded `.mp4` after extracting frames and transcript (by default, the `.mp4` is kept inside the output folder unless `--delete-video` is passed).
+- `--delete-video` - delete the downloaded video after extracting frames and transcript (kept in the output folder by default).
 
 If `yt-dlp` or `ffmpeg` is missing, tell the user the exact install command printed by the script and stop.
 
@@ -30,7 +30,7 @@ Never rely on the transcript alone. Creators frequently flash GitHub URLs, termi
 
 1. Read `<out>/meta.json` (title, creator, description, links in description).
 2. Read `<out>/transcript.txt` (if present).
-3. Open `<out>/frames_sheet.jpg` (or the keyframe PNGs in `<out>/frames/` if Pillow is not installed) using your image-reading tool.
+3. Open `<out>/frames_sheet.jpg` (or the keyframe JPEGs in `<out>/frames/` if Pillow is not installed) using your image-reading tool.
 4. Note every GitHub repo, CLI command, skill name, hook, or architecture shown on screen. If a GitHub repo is mentioned, inspect its README/code before recommending it.
 
 ## 3. Run the 5-step Anti-Hype Filter

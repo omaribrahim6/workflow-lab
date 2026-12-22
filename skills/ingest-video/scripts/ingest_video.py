@@ -24,6 +24,21 @@ import sys
 import urllib.parse
 
 
+FALLBACK_GITIGNORE = """\
+*.mp4
+*.mkv
+*.webm
+*.mov
+*.m4a
+*.mp3
+*.wav
+*.vtt
+*.srt
+*.info.json
+frames/
+"""
+
+
 def find_bin(*names):
     for name in names:
         hit = shutil.which(name)
@@ -97,6 +112,9 @@ def download_video(url, out_dir):
             "outtmpl": out_tmpl,
             "format": "bv*[height<=1080][ext=mp4]+ba[ext=m4a]/b[ext=mp4]/bv*+ba/b",
             "merge_output_format": "mp4",
+            "noplaylist": True,
+            "playlist_items": "1",
+            "allow_playlist_files": False,
             "writeinfojson": True,
             "writesubtitles": True,
             "writeautomaticsub": True,
@@ -107,6 +125,11 @@ def download_video(url, out_dir):
         }
         with yt_dlp.YoutubeDL(opts) as ydl:
             info = ydl.extract_info(url, download=True) or {}
+            entries = [e for e in info.get("entries") or [] if e]
+            if entries:
+                if (info.get("playlist_count") or 0) > 1:
+                    print(f"This link holds {info['playlist_count']} videos; ingesting only the first one.")
+                info = entries[0]
             cand = pathlib.Path(ydl.prepare_filename(info)).with_suffix(".mp4")
             if cand.exists():
                 video_path = cand
@@ -124,6 +147,7 @@ def download_video(url, out_dir):
             exe,
             "-f", "bv*[height<=1080][ext=mp4]+ba[ext=m4a]/b[ext=mp4]/bv*+ba/b",
             "--merge-output-format", "mp4",
+            "--no-playlist", "--playlist-items", "1", "--no-write-playlist-metafiles",
             "--write-info-json",
             "--write-subs", "--write-auto-subs",
             "--sub-langs", "en,en-US,en-GB,en.*",
@@ -339,7 +363,12 @@ def default_out_dir(slug):
     cwd = pathlib.Path.cwd()
     if (cwd / "references").is_dir():
         return cwd / "references" / f"{today}-{slug}"
-    return cwd / "ingested-videos" / f"{today}-{slug}"
+    root = cwd / "ingested-videos"
+    root.mkdir(exist_ok=True)
+    ignore = root / ".gitignore"
+    if not ignore.exists():
+        ignore.write_text(FALLBACK_GITIGNORE, encoding="utf-8")
+    return root / f"{today}-{slug}"
 
 
 def main():
@@ -403,7 +432,7 @@ def main():
     description = info.get("description") or ""
     links = extract_urls(description)
     meta = {
-        "source": args.source,
+        "source": src_path.name if is_local else args.source,
         "title": info.get("title") or slug,
         "creator": info.get("uploader") or info.get("channel") or info.get("uploader_id"),
         "upload_date": info.get("upload_date"),
@@ -412,8 +441,8 @@ def main():
         "links_in_description": links,
         "transcript_source": transcript_source,
         "frames_count": len(extracted),
-        "frames_sheet": str(sheet_path) if sheet_path else None,
-        "video_file": None if (args.delete_video and not is_local) else str(video_path),
+        "frames_sheet": sheet_path.name if sheet_path else None,
+        "video_file": None if (args.delete_video and not is_local) else video_path.name,
     }
     meta_path = out_dir / "meta.json"
     meta_path.write_text(json.dumps(meta, indent=2), encoding="utf-8")
