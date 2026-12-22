@@ -18,9 +18,9 @@ PATTERNS = [
     ("Slack token", r"\bxox[abprs]-[A-Za-z0-9-]{10,}"),
     ("Stripe live key", r"\b(sk|rk)_live_[A-Za-z0-9]{20,}"),
     ("Vercel token", r"\bvercel_[A-Za-z0-9]{24,}"),
-    ("Private key block", r"-----BEGIN (RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY"),
+    ("Private key block", r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY"),
     ("Discord bot token", r"\b[MN][A-Za-z\d]{23,25}\.[\w-]{6}\.[\w-]{27,38}\b"),
-    ("DB URL with password", r"\b(postgres(ql)?|mysql|mongodb(\+srv)?|redis)://[^\s:/@]+:[^\s@]{6,}@"),
+    ("DB URL with password", r"\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|rediss?|amqps?)(?:\+[a-z0-9_]+)?://[^\s:/@]*:[^\s@]{6,}@"),
 ]
 
 
