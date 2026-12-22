@@ -26,6 +26,23 @@ def safe_read_json(path):
         return None
 
 
+def read_jsonl(path):
+    """Yield the JSON objects in a .jsonl file, skipping anything else."""
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        try:
+            obj = json.loads(line)
+        except Exception:
+            continue
+        if isinstance(obj, dict):
+            yield obj
+
+
+def names_in(config, key):
+    """Return the names under config[key], never the values."""
+    section = config.get(key) if isinstance(config, dict) else None
+    return set(section) if isinstance(section, dict) else set()
+
+
 def list_skill_names(directory):
     if not directory.is_dir():
         return []
@@ -51,7 +68,8 @@ def parse_timestamp(val):
     if isinstance(val, str):
         s = val.strip().replace("Z", "+00:00")
         try:
-            return datetime.datetime.fromisoformat(s)
+            dt = datetime.datetime.fromisoformat(s)
+            return dt.astimezone().replace(tzinfo=None) if dt.tzinfo else dt
         except Exception:
             return None
     return None
@@ -67,15 +85,9 @@ def scan_claude_code(home, cutoff):
     projects = collections.Counter()
     history_file = root / "history.jsonl"
     if history_file.is_file():
-        for line in history_file.read_text(encoding="utf-8", errors="replace").splitlines():
-            if not line.strip():
-                continue
-            try:
-                obj = json.loads(line)
-            except Exception:
-                continue
+        for obj in read_jsonl(history_file):
             dt = parse_timestamp(obj.get("timestamp"))
-            if cutoff and dt and dt.replace(tzinfo=None) < cutoff:
+            if cutoff and dt and dt < cutoff:
                 continue
             text = obj.get("display") or obj.get("prompt") or ""
             if isinstance(text, str) and text.strip():
@@ -95,9 +107,11 @@ def scan_claude_code(home, cutoff):
                 project_folders += 1
                 session_files += sum(1 for f in child.glob("*.jsonl"))
 
-    settings = safe_read_json(root / "settings.json") or {}
-    hook_events = sorted((settings.get("hooks") or {}).keys())
-    mcp_servers = sorted((settings.get("mcpServers") or {}).keys())
+    settings = safe_read_json(root / "settings.json")
+    state = safe_read_json(home / ".claude.json")
+    mcp_servers = names_in(settings, "mcpServers") | names_in(state, "mcpServers")
+    for project in names_in(state, "projects"):
+        mcp_servers |= names_in(state["projects"][project], "mcpServers")
 
     return {
         "detected": True,
@@ -106,8 +120,8 @@ def scan_claude_code(home, cutoff):
         "project_folders": project_folders,
         "session_files": session_files,
         "skills": list_skill_names(root / "skills"),
-        "hook_events": hook_events,
-        "mcp_servers": mcp_servers,
+        "hook_events": sorted(names_in(settings, "hooks")),
+        "mcp_servers": sorted(mcp_servers),
         "top_projects": projects.most_common(8),
         "peak_hours": hours.most_common(5),
     }
@@ -122,13 +136,9 @@ def scan_codex(home, cutoff):
     prompt_lengths = []
     hist = root / "history.jsonl"
     if hist.is_file():
-        for line in hist.read_text(encoding="utf-8", errors="replace").splitlines():
-            try:
-                obj = json.loads(line)
-            except Exception:
-                continue
+        for obj in read_jsonl(hist):
             dt = parse_timestamp(obj.get("ts") or obj.get("timestamp"))
-            if cutoff and dt and dt.replace(tzinfo=None) < cutoff:
+            if cutoff and dt and dt < cutoff:
                 continue
             text = obj.get("text") or obj.get("prompt") or ""
             if isinstance(text, str) and text.strip():
@@ -153,11 +163,10 @@ def scan_simple_harnesses(home):
     }
     # Cursor
     cur = home / ".cursor"
-    cur_mcp = safe_read_json(cur / "mcp.json") or {}
     results["cursor"] = {
         "detected": cur.exists(),
         "skills": list_skill_names(cur / "skills"),
-        "mcp_servers": sorted((cur_mcp.get("mcpServers") or {}).keys()),
+        "mcp_servers": sorted(names_in(safe_read_json(cur / "mcp.json"), "mcpServers")),
     }
     # OpenCode
     oc = home / ".config" / "opencode"
@@ -205,7 +214,7 @@ def scan_export(export_path, cutoff):
                 if (msg.get("sender") or "").lower() not in ("human", "user"):
                     continue
                 dt = parse_timestamp(msg.get("created_at"))
-                if cutoff and dt and dt.replace(tzinfo=None) < cutoff:
+                if cutoff and dt and dt < cutoff:
                     continue
                 text = msg.get("text") or ""
                 if isinstance(text, str) and text.strip():
@@ -221,7 +230,7 @@ def scan_export(export_path, cutoff):
                 if role != "user":
                     continue
                 dt = parse_timestamp(msg.get("create_time"))
-                if cutoff and dt and dt.replace(tzinfo=None) < cutoff:
+                if cutoff and dt and dt < cutoff:
                     continue
                 parts = (msg.get("content") or {}).get("parts") or []
                 text = " ".join(str(x) for x in parts if isinstance(x, str)).strip()
@@ -239,6 +248,11 @@ def scan_export(export_path, cutoff):
     }
 
 
+def median_note(info):
+    chars = info["median_prompt_chars"]
+    return "" if chars is None else f" (median {chars} chars)"
+
+
 def render_markdown(report):
     lines = [
         "# Local AI Usage Audit",
@@ -252,8 +266,8 @@ def render_markdown(report):
     cc = report["claude_code"]
     if cc.get("detected"):
         lines.append(
-            f"- **Claude Code:** {cc['history_prompts']} history prompts "
-            f"(median {cc['median_prompt_chars']} chars), {cc['project_folders']} project folders, "
+            f"- **Claude Code:** {cc['history_prompts']} history prompts"
+            f"{median_note(cc)}, {cc['project_folders']} project folders, "
             f"{cc['session_files']} session logs, {len(cc['skills'])} skills"
         )
         if cc["skills"]:
@@ -274,8 +288,8 @@ def render_markdown(report):
     cx = report["codex"]
     if cx.get("detected"):
         lines.append(
-            f"- **Codex:** {cx['session_files']} session files, {cx['history_prompts']} history prompts "
-            f"(median {cx['median_prompt_chars']} chars), {len(cx['skills'])} skills"
+            f"- **Codex:** {cx['session_files']} session files, {cx['history_prompts']} history prompts"
+            f"{median_note(cx)}, {len(cx['skills'])} skills"
         )
     else:
         lines.append("- **Codex:** not detected")
@@ -299,8 +313,8 @@ def render_markdown(report):
             else:
                 hrs = ", ".join(f"{h:02d}:00 ({c})" for h, c in ex.get("peak_hours") or [])
                 lines.append(
-                    f"- `{ex['path']}`: {ex['conversations']} chats, {ex['user_prompts']} user prompts "
-                    f"(median {ex['median_prompt_chars']} chars)"
+                    f"- `{ex['path']}`: {ex['conversations']} chats, {ex['user_prompts']} user prompts"
+                    f"{median_note(ex)}"
                     + (f", peak hours: {hrs}" if hrs else "")
                 )
 
