@@ -17,7 +17,7 @@ Never blindly copy someone else's setup. Run this 5-step filter every time:
 
 1. **Ingest & extract the real mechanism (no hype):**
    - If given a video URL (TikTok, Instagram Reel, YouTube, X), run `python3 skills/ingest-video/scripts/ingest_video.py <URL>` to pull metadata, transcript/captions, and timestamped frames into `references/<YYYY-MM-DD>-<slug>/`.
-   - Read the transcript AND inspect the frame sheet (`frames_sheet.jpg` or keyframe PNGs) so you catch commands, repo names, and diagrams shown on screen.
+   - Read the transcript AND inspect the frame sheet (`frames_sheet.jpg` or keyframe JPEGs) so you catch commands, repo names, and diagrams shown on screen.
    - Separate real workflow engineering (deterministic verifiers, hooks, context hygiene, subagent contracts, cost routing) from hype, aesthetic fluff, or OS/tier lock-in.
 
 2. **Audit against the user's actual `STACK.md` and `CONTEXT.md`:**
